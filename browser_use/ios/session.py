@@ -271,6 +271,9 @@ class IOSSession(BrowserSession):
 			self._wda_client,
 			wait_between_actions=self.ios_profile.wait_between_actions,
 		)
+		# Enable post-action verification if a bundle_id is configured
+		if self.ios_profile.bundle_id:
+			self._ios_action_watchdog.set_expected_bundle_id(self.ios_profile.bundle_id)
 		self._ios_action_watchdog.attach_to_session()
 
 		self._watchdogs_attached = True

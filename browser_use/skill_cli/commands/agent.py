@@ -193,6 +193,7 @@ async def _handle_local_task(session: SessionInfo, params: dict[str, Any]) -> An
 	task = params['task']
 	max_steps = params.get('max_steps')
 	model = params.get('llm')  # Optional model override
+	use_ios = params.get('ios', False)
 
 	try:
 		# Import agent and LLM
@@ -212,18 +213,42 @@ async def _handle_local_task(session: SessionInfo, params: dict[str, Any]) -> An
 				'error': 'No LLM configured. Set BROWSER_USE_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, or GOOGLE_API_KEY',
 			}
 
+		# Determine browser session: iOS or default
+		if use_ios:
+			from browser_use.ios.profile import IOSProfile
+			from browser_use.ios.session import IOSSession
+
+			ios_profile = IOSProfile.from_env()
+			# CLI overrides
+			if params.get('bundle_id'):
+				ios_profile.bundle_id = params['bundle_id']
+			if params.get('wda_url'):
+				ios_profile.wda_url = params['wda_url']
+			browser_session = IOSSession(ios_profile=ios_profile)
+		else:
+			browser_session = session.browser_session
+
 		# Create and run agent
 		agent = Agent(
 			task=task,
 			llm=llm,
-			browser_session=session.browser_session,
+			browser_session=browser_session,
 		)
 
 		logger.info(f'Running local agent task: {task}')
 		run_kwargs = {}
 		if max_steps is not None:
 			run_kwargs['max_steps'] = max_steps
-		result = await agent.run(**run_kwargs)
+
+		# Start iOS session if needed
+		if use_ios:
+			await browser_session.start()
+
+		try:
+			result = await agent.run(**run_kwargs)
+		finally:
+			if use_ios:
+				await browser_session.stop()
 
 		# Extract result info
 		final_result = result.final_result() if result else None

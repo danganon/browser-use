@@ -234,6 +234,12 @@ class FlatEnvConfig(BaseSettings):
 	# Extension env vars
 	BROWSER_USE_DISABLE_EXTENSIONS: bool | None = Field(default=None)
 
+	# iOS / WDA env vars
+	IOS_WDA_URL: str | None = Field(default=None)
+	IOS_DEVICE_UDID: str | None = Field(default=None)
+	IOS_BUNDLE_ID: str | None = Field(default=None)
+	IOS_WAIT_BETWEEN_ACTIONS: float | None = Field(default=None)
+
 
 class DBStyleEntry(BaseModel):
 	"""Database-style entry with UUID and metadata."""
