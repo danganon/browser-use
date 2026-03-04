@@ -1,6 +1,7 @@
 """iOS action watchdog - translates user action events to WDA calls."""
 
 import asyncio
+import inspect
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -111,6 +112,37 @@ class IOSActionWatchdog(BaseWatchdog):
 		if not self._wda_client:
 			raise RuntimeError('WDA client not set on IOSActionWatchdog')
 		return self._wda_client
+
+	def attach_to_session(self) -> None:
+		"""Override to include iOS event classes that BaseWatchdog can't discover."""
+		from browser_use.browser import events as browser_events
+		from browser_use.ios import events as ios_events
+
+		# Build combined event class registry (browser + iOS events)
+		event_classes: dict[str, type[BaseEvent]] = {}
+		for mod in (browser_events, ios_events):
+			for name in dir(mod):
+				obj = getattr(mod, name)
+				if inspect.isclass(obj) and issubclass(obj, BaseEvent) and obj is not BaseEvent:
+					event_classes[name] = obj
+
+		# Discover and register handlers
+		registered_events: set[type[BaseEvent]] = set()
+		for method_name in dir(self):
+			if method_name.startswith('on_') and callable(getattr(self, method_name)):
+				event_name = method_name[3:]
+				if event_name in event_classes:
+					event_class = event_classes[event_name]
+					handler = getattr(self, method_name)
+					self.attach_handler_to_session(self.browser_session, event_class, handler)
+					registered_events.add(event_class)
+
+		if self.LISTENS_TO:
+			missing = set(self.LISTENS_TO) - registered_events
+			if missing:
+				self.logger.warning(
+					f'[{self.__class__.__name__}] Missing handlers for: {[e.__name__ for e in missing]}'
+				)
 
 	# ── helpers ────────────────────────────────────────────────
 

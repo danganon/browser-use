@@ -139,19 +139,47 @@ class WDAClient:
 	# Touch actions
 
 	async def tap(self, x: float, y: float) -> None:
-		"""Tap at coordinates."""
+		"""Tap at coordinates using W3C Actions API (most compatible)."""
 		await self._request(
 			'POST',
-			self._session_path('/wda/tap/0'),
-			json={'x': x, 'y': y},
+			self._session_path('/actions'),
+			json={
+				'actions': [{
+					'type': 'pointer',
+					'id': 'finger1',
+					'parameters': {'pointerType': 'touch'},
+					'actions': [
+						{'type': 'pointerMove', 'duration': 0, 'x': int(x), 'y': int(y)},
+						{'type': 'pointerDown', 'button': 0},
+						{'type': 'pause', 'duration': 50},
+						{'type': 'pointerUp', 'button': 0},
+					],
+				}],
+			},
 		)
 
 	async def double_tap(self, x: float, y: float) -> None:
-		"""Double tap at coordinates."""
+		"""Double tap at coordinates using W3C Actions API."""
 		await self._request(
 			'POST',
-			self._session_path('/wda/doubleTap'),
-			json={'x': x, 'y': y},
+			self._session_path('/actions'),
+			json={
+				'actions': [{
+					'type': 'pointer',
+					'id': 'finger1',
+					'parameters': {'pointerType': 'touch'},
+					'actions': [
+						{'type': 'pointerMove', 'duration': 0, 'x': int(x), 'y': int(y)},
+						{'type': 'pointerDown', 'button': 0},
+						{'type': 'pause', 'duration': 30},
+						{'type': 'pointerUp', 'button': 0},
+						{'type': 'pause', 'duration': 50},
+						{'type': 'pointerDown', 'button': 0},
+						{'type': 'pause', 'duration': 30},
+						{'type': 'pointerUp', 'button': 0},
+					],
+				}],
+			},
 		)
 
 	async def long_press(self, x: float, y: float, duration: float = 1.0) -> None:
