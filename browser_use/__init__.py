@@ -66,6 +66,7 @@ if TYPE_CHECKING:
 	from browser_use.llm.openai.chat import ChatOpenAI
 	from browser_use.llm.vercel.chat import ChatVercel
 	from browser_use.sandbox import sandbox
+	from browser_use.ios import IOSProfile, IOSSession
 	from browser_use.tools.service import Controller, Tools
 
 	# Lazy imports mapping - only import when actually accessed
@@ -104,6 +105,9 @@ _LAZY_IMPORTS = {
 	'models': ('browser_use.llm.models', None),
 	# Sandbox execution
 	'sandbox': ('browser_use.sandbox', 'sandbox'),
+	# iOS session
+	'IOSSession': ('browser_use.ios', 'IOSSession'),
+	'IOSProfile': ('browser_use.ios', 'IOSProfile'),
 }
 
 
@@ -159,4 +163,7 @@ __all__ = [
 	'models',
 	# Sandbox execution
 	'sandbox',
+	# iOS session
+	'IOSSession',
+	'IOSProfile',
 ]

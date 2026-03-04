@@ -317,6 +317,19 @@ class Agent(Generic[Context, AgentStructuredOutput]):
 		if use_vision != 'auto':
 			self.tools.exclude_action('screenshot')
 
+		# iOS session detection: register iOS-specific tools and exclude web-only ones
+		from browser_use.ios.session import IOSSession
+
+		if isinstance(self.browser_session, IOSSession):
+			from browser_use.ios.tools import register_ios_actions
+
+			register_ios_actions(self.tools, self.browser_session)
+			for web_only in ['search', 'save_as_pdf', 'upload_file', 'dropdown_options', 'select_dropdown']:
+				try:
+					self.tools.exclude_action(web_only)
+				except Exception:
+					pass  # Action may not exist
+
 		# Enable coordinate clicking for models that support it
 		model_name = getattr(llm, 'model', '').lower()
 		supports_coordinate_clicking = any(
@@ -491,9 +504,17 @@ class Agent(Generic[Context, AgentStructuredOutput]):
 
 		# Initialize message manager with state
 		# Initial system prompt with all actions - will be updated during each step
-		self._message_manager = MessageManager(
-			task=self.task,
-			system_message=SystemPrompt(
+		# Use iOS-specific prompt if session is IOSSession
+		if isinstance(self.browser_session, IOSSession):
+			from browser_use.ios.prompts import IOSSystemPrompt
+
+			_system_message = IOSSystemPrompt(
+				max_actions_per_step=self.settings.max_actions_per_step,
+				override_system_message=override_system_message,
+				extend_system_message=extend_system_message,
+			).get_system_message()
+		else:
+			_system_message = SystemPrompt(
 				max_actions_per_step=self.settings.max_actions_per_step,
 				override_system_message=override_system_message,
 				extend_system_message=extend_system_message,
@@ -502,7 +523,11 @@ class Agent(Generic[Context, AgentStructuredOutput]):
 				is_anthropic=is_anthropic,
 				is_browser_use_model=is_browser_use_model,
 				model_name=self.llm.model,
-			).get_system_message(),
+			).get_system_message()
+
+		self._message_manager = MessageManager(
+			task=self.task,
+			system_message=_system_message,
 			file_system=self.file_system,
 			state=self.state.message_manager_state,
 			use_thinking=self.settings.use_thinking,
